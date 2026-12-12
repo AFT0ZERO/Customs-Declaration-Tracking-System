@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Requests\StoreBulkCustomDeclarationRequest;
 use App\Http\Requests\StoreCustomDeclarationRequest;
 use App\Http\Requests\UpdateCustomDeclarationRequest;
 use App\Models\CustomDeclaration;
@@ -9,6 +10,7 @@ use App\Repositories\CustomDeclarationRepository;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CustomDeclarationService
 {
@@ -37,6 +39,14 @@ class CustomDeclarationService
     // ──────────────────────────────────────────────────────────────────────────
     //  index
     // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Distinct declaration years available for the year filter.
+     */
+    public function getAvailableYears(bool $trashed = false): array
+    {
+        return $this->repository->distinctYears($trashed);
+    }
 
     /**
      * Build and return a paginated list of active declarations.
@@ -70,6 +80,44 @@ class CustomDeclarationService
         }
 
         return $this->repository->paginateActive($searchArray, $filters, $sort, $direction);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    //  search stats
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Summary of a declaration-number search: how many numbers were searched,
+     * how many records came back, and which searched numbers matched nothing
+     * (with the active filters applied, across all pages).
+     *
+     * Returns null when no search was performed.
+     *
+     * @return array{input: int, output: int, not_found: array<int, string>}|null
+     */
+    public function getSearchStats(?string $searchInput, array $filters, int $total, bool $trashed = false): ?array
+    {
+        if (empty($searchInput) || trim($searchInput) === '') {
+            return null;
+        }
+
+        // Map each typed term to its normalised form (as used by the query)
+        $terms = [];
+        foreach (preg_split('/\s+/', trim($searchInput)) as $part) {
+            $part = trim($part);
+            if ($part !== '' && ! array_key_exists($part, $terms)) {
+                $terms[$part] = (string) $this->normalizeDeclarationNumber($part);
+            }
+        }
+
+        $matched  = $this->repository->matchedNumbers(array_values(array_unique($terms)), $filters, $trashed);
+        $notFound = array_keys(array_filter($terms, fn ($normalised) => ! in_array($normalised, $matched, true)));
+
+        return [
+            'input'     => count($terms),
+            'output'    => $total,
+            'not_found' => array_values(array_map('strval', $notFound)),
+        ];
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -109,6 +157,59 @@ class CustomDeclarationService
         }
 
         return $declaration;
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    //  storeBulk
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Create many declarations sharing the same type, year, status and notes.
+     *
+     * Numbers that already exist for the same type + year (active or archived)
+     * are skipped rather than failing the whole batch.
+     *
+     * @return array{created: array<int, string>, skipped: array<int, string>}
+     */
+    public function createDeclarationsBulk(StoreBulkCustomDeclarationRequest $request, int $userId): array
+    {
+        $type   = $request->declaration_type;
+        $year   = (int) $request->year;
+        $status = $request->status;
+
+        // Normalise every number the same way single-create does, then de-duplicate
+        $numbers = array_values(array_unique(array_map(
+            fn ($n) => (string) $this->normalizeDeclarationNumber($n),
+            $request->numbers()
+        )));
+        $numbers = array_values(array_filter($numbers, fn ($n) => $n !== ''));
+
+        $existing = $this->repository->existingNumbers($numbers, $type, $year);
+        $toCreate = array_values(array_diff($numbers, $existing));
+
+        DB::transaction(function () use ($toCreate, $type, $year, $status, $request, $userId) {
+            foreach ($toCreate as $number) {
+                $declaration = $this->repository->create([
+                    'declaration_number' => $number,
+                    'declaration_type'   => $type,
+                    'year'               => $year,
+                    'status'             => $status,
+                ]);
+
+                $this->repository->createHistory([
+                    'user_id'        => $userId,
+                    'declaration_id' => $declaration->id,
+                    'action'         => $status,
+                    'description'    => $request->description ?? 'لا يوجد',
+                ]);
+
+                if ($status === 'العقبة الارشيف') {
+                    $this->repository->delete($declaration);
+                }
+            }
+        });
+
+        return ['created' => $toCreate, 'skipped' => array_values($existing)];
     }
 
     // ──────────────────────────────────────────────────────────────────────────

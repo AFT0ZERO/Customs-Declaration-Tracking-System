@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\CustomDeclaration;
 use App\Models\DeclarationHistory;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class CustomDeclarationRepository
@@ -30,6 +31,22 @@ class CustomDeclarationRepository
     ): LengthAwarePaginator {
         $query = CustomDeclaration::query();
 
+        $this->applySearchAndFilters($query, $search, $filters);
+
+        if ($sort === 'declaration_number') {
+            $query->orderByRaw('CAST(declaration_number AS UNSIGNED) '.$direction);
+        } else {
+            $query->orderBy($sort, $direction);
+        }
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Apply the declaration-number search and the advanced filters to a query.
+     */
+    private function applySearchAndFilters(Builder $query, ?array $search, array $filters): void
+    {
         if (! empty($search)) {
             $query->whereIn('declaration_number', $search);
         }
@@ -39,6 +56,9 @@ class CustomDeclarationRepository
         }
         if (! empty($filters['types'])) {
             $query->whereIn('declaration_type', $filters['types']);
+        }
+        if (! empty($filters['years'])) {
+            $query->whereIn('year', $filters['years']);
         }
         if (! empty($filters['created_from'])) {
             $query->whereDate('created_at', '>=', $filters['created_from']);
@@ -52,14 +72,49 @@ class CustomDeclarationRepository
         if (! empty($filters['updated_to'])) {
             $query->whereDate('updated_at', '<=', $filters['updated_to']);
         }
+    }
 
-        if ($sort === 'declaration_number') {
-            $query->orderByRaw('CAST(declaration_number AS UNSIGNED) '.$direction);
-        } else {
-            $query->orderBy($sort, $direction);
-        }
+    /**
+     * Of the searched numbers, return those that match at least one record
+     * (across all pages) with the given filters applied.
+     *
+     * @param  array<int, string>  $search
+     * @return array<int, string>
+     */
+    public function matchedNumbers(array $search, array $filters, bool $trashed = false): array
+    {
+        $query = $trashed ? CustomDeclaration::onlyTrashed() : CustomDeclaration::query();
+        $this->applySearchAndFilters($query, $search, $filters);
 
-        return $query->paginate($perPage);
+        return $query->distinct()->pluck('declaration_number')->map(fn ($n) => (string) $n)->all();
+    }
+
+    /**
+     * Of the given numbers, return those that already exist (including
+     * archived/soft-deleted rows) for the given type and year.
+     *
+     * @param  array<int, string>  $numbers
+     * @return array<int, string>
+     */
+    public function existingNumbers(array $numbers, string $type, int $year): array
+    {
+        return CustomDeclaration::withTrashed()
+            ->where('declaration_type', $type)
+            ->where('year', $year)
+            ->whereIn('declaration_number', $numbers)
+            ->pluck('declaration_number')
+            ->map(fn ($n) => (string) $n)
+            ->all();
+    }
+
+    /**
+     * Distinct years present in the declarations table (newest first).
+     */
+    public function distinctYears(bool $trashed = false): array
+    {
+        $query = $trashed ? CustomDeclaration::onlyTrashed() : CustomDeclaration::query();
+
+        return $query->select('year')->distinct()->orderByDesc('year')->pluck('year')->all();
     }
 
     /**
@@ -147,28 +202,7 @@ class CustomDeclarationRepository
     ): LengthAwarePaginator {
         $query = CustomDeclaration::onlyTrashed();
 
-        if (! empty($search)) {
-            $query->whereIn('declaration_number', $search);
-        }
-
-        if (! empty($filters['statuses'])) {
-            $query->whereIn('status', $filters['statuses']);
-        }
-        if (! empty($filters['types'])) {
-            $query->whereIn('declaration_type', $filters['types']);
-        }
-        if (! empty($filters['created_from'])) {
-            $query->whereDate('created_at', '>=', $filters['created_from']);
-        }
-        if (! empty($filters['created_to'])) {
-            $query->whereDate('created_at', '<=', $filters['created_to']);
-        }
-        if (! empty($filters['updated_from'])) {
-            $query->whereDate('updated_at', '>=', $filters['updated_from']);
-        }
-        if (! empty($filters['updated_to'])) {
-            $query->whereDate('updated_at', '<=', $filters['updated_to']);
-        }
+        $this->applySearchAndFilters($query, $search, $filters);
 
         if ($sort === 'declaration_number') {
             $query->orderByRaw('CAST(declaration_number AS UNSIGNED) '.$direction);
@@ -176,7 +210,7 @@ class CustomDeclarationRepository
             $query->orderBy($sort, $direction);
         }
 
-        return $query->paginate($perPage);
+        return $query->paginate($perPage)->withQueryString();
     }
 
     /**

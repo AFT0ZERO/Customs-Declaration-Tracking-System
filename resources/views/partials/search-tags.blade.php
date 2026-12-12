@@ -27,6 +27,28 @@
         </div>
     </div>
 
+    <!-- Search summary: numbers searched (input) vs. records found (output) -->
+    @if (!empty($searchStats))
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small">
+            <span class="badge bg-secondary-subtle text-dark border px-3 py-2">
+                <i class="bi bi-input-cursor-text"></i> أرقام البحث: <strong>{{ $searchStats['input'] }}</strong>
+            </span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                <i class="bi bi-check2-circle"></i> النتائج: <strong>{{ $searchStats['output'] }}</strong>
+            </span>
+            <span class="badge {{ count($searchStats['not_found']) ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-light text-muted' }} border px-3 py-2"
+                @if (count($searchStats['not_found'])) title="{{ implode(' ', $searchStats['not_found']) }}" @endif>
+                <i class="bi bi-x-circle"></i> غير موجود: <strong>{{ count($searchStats['not_found']) }}</strong>
+            </span>
+            @if (count($searchStats['not_found']))
+                <button type="button" class="btn btn-sm btn-link text-danger p-0" id="copyNotFoundBtn"
+                    data-numbers="{{ implode("\n", $searchStats['not_found']) }}">
+                    <i class="bi bi-clipboard"></i> نسخ غير الموجود
+                </button>
+            @endif
+        </div>
+    @endif
+
     <!-- Advanced Filters Collapse -->
     @php
         $hasActiveFilters = isset($filters) && count(array_filter($filters)) > 0;
@@ -88,17 +110,38 @@
                     </div>
                 </div>
 
+                <!-- Year Filter -->
+                <div class="col-md-6 col-lg-2">
+                    <label class="form-label fw-bold small text-muted mb-2">السنة</label>
+                    @php
+                        $selectedYears = array_map('strval', (array) request('years', []));
+                    @endphp
+                    <div class="border rounded p-2 bg-white" style="max-height: 140px; overflow-y: auto;">
+                        @forelse($availableYears ?? [] as $year)
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" name="years[]" value="{{ $year }}"
+                                    id="year_{{ $loop->index }}" {{ in_array((string) $year, $selectedYears, true) ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="year_{{ $loop->index }}">
+                                    {{ $year }}
+                                </label>
+                            </div>
+                        @empty
+                            <span class="small text-muted">لا توجد سنوات</span>
+                        @endforelse
+                    </div>
+                </div>
+
                 <!-- Date Range Filters -->
-                <div class="col-md-12 col-lg-6">
+                <div class="col-md-6 col-lg-4">
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label fw-bold small text-muted">تاريخ الإضافة</label>
                             <div class="input-group">
                                 <span class="input-group-text">من</span>
-                                <input type="date" name="created_from" class="form-control"
+                                <input type="text" name="created_from" class="form-control js-date-filter" placeholder="dd-mm-yy" autocomplete="off"
                                     value="{{ request('created_from') }}">
                                 <span class="input-group-text">إلى</span>
-                                <input type="date" name="created_to" class="form-control"
+                                <input type="text" name="created_to" class="form-control js-date-filter" placeholder="dd-mm-yy" autocomplete="off"
                                     value="{{ request('created_to') }}">
                             </div>
                         </div>
@@ -107,10 +150,10 @@
                             <label class="form-label fw-bold small text-muted">تاريخ التعديل</label>
                             <div class="input-group">
                                 <span class="input-group-text">من</span>
-                                <input type="date" name="updated_from" class="form-control"
+                                <input type="text" name="updated_from" class="form-control js-date-filter" placeholder="dd-mm-yy" autocomplete="off"
                                     value="{{ request('updated_from') }}">
                                 <span class="input-group-text">إلى</span>
-                                <input type="date" name="updated_to" class="form-control"
+                                <input type="text" name="updated_to" class="form-control js-date-filter" placeholder="dd-mm-yy" autocomplete="off"
                                     value="{{ request('updated_to') }}">
                             </div>
                         </div>
@@ -131,39 +174,41 @@
     </div>
 </form>
 
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ar.js"></script>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Date filters: display as dd-mm-yy, submit as Y-m-d (what the backend expects)
+        flatpickr('.js-date-filter', {
+            locale: 'ar',
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd-m-y',
+            allowInput: true,
+        });
+
         const tagInput = document.getElementById('tagInput');
         const hiddenSearchInput = document.getElementById('hiddenSearchInput');
         const tagInputContainer = document.getElementById('tagInputContainer');
         const searchForm = document.getElementById('searchForm');
 
-        // Extract rendered declaration numbers from table
-        const renderedDeclarationNumbers = [];
-        document.querySelectorAll('table tbody tr').forEach(row => {
-            const numCell = row.querySelector('td:nth-child(3)');
-            if (numCell && numCell.textContent.trim() !== '') {
-                renderedDeclarationNumbers.push(numCell.textContent.trim());
-            }
-        });
+        // Searched numbers with no match (computed server-side across all pages + filters)
+        const notFoundNumbers = @json($searchStats['not_found'] ?? []);
 
         let tags = [];
 
-        // Helper to normalize number the same way backend does to check equality safely
-        function normalize(num) {
-            let str = String(num).trim();
-            if (str.length > 17) {
-                let n = str.substring(17);
-                let res = "";
-                for (let i = 0; i < n.length; i++) {
-                    if (n[i] !== '0') res += n[i];
-                }
-                return res;
-            }
-            return str;
+        const copyNotFoundBtn = document.getElementById('copyNotFoundBtn');
+        if (copyNotFoundBtn) {
+            copyNotFoundBtn.addEventListener('click', function () {
+                navigator.clipboard.writeText(this.dataset.numbers).then(() => {
+                    const original = this.innerHTML;
+                    this.innerHTML = '<i class="bi bi-check2"></i> تم النسخ';
+                    setTimeout(() => { this.innerHTML = original; }, 1500);
+                });
+            });
         }
-
-        const normalizedRenderedNumbers = renderedDeclarationNumbers.map(n => normalize(n));
 
         function renderTags() {
             // remove existing chips but keep the input
@@ -176,13 +221,10 @@
                 chip.style.fontSize = '14px';
                 chip.style.fontWeight = 'normal';
 
-                const originalSearch = "{{ $searchValue ?? request('search') }}";
-                if (originalSearch.trim() !== '') {
-                    if (!normalizedRenderedNumbers.includes(normalize(tag))) {
-                        chip.classList.remove('bg-light', 'text-dark');
-                        chip.classList.add('bg-danger', 'text-white');
-                        chip.title = 'لا توجد نتائج';
-                    }
+                if (notFoundNumbers.includes(tag)) {
+                    chip.classList.remove('bg-light', 'text-dark');
+                    chip.classList.add('bg-danger', 'text-white');
+                    chip.title = 'لا توجد نتائج';
                 }
 
                 const textSpan = document.createElement('span');

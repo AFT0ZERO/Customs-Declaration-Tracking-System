@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreBulkCustomDeclarationRequest;
 use App\Http\Requests\StoreCustomDeclarationRequest;
 use App\Http\Requests\UpdateCustomDeclarationRequest;
 use App\Services\CustomDeclarationService;
@@ -24,6 +25,7 @@ class CustomDeclarationController extends Controller
         $filters = [
             'statuses'     => $request->input('statuses', []),
             'types'        => $request->input('types', []),
+            'years'        => $request->input('years', []),
             'created_from' => $request->input('created_from'),
             'created_to'   => $request->input('created_to'),
             'updated_from' => $request->input('updated_from'),
@@ -37,7 +39,10 @@ class CustomDeclarationController extends Controller
             direction:   $request->query('direction', 'desc'),
         );
 
-        return view('dashboard', compact('declarations', 'filters'));
+        $availableYears = $this->service->getAvailableYears();
+        $searchStats    = $this->service->getSearchStats($request->query('search'), $filters, $declarations->total());
+
+        return view('dashboard', compact('declarations', 'filters', 'availableYears', 'searchStats'));
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -49,6 +54,27 @@ class CustomDeclarationController extends Controller
         $this->service->createDeclaration($request, auth()->id());
 
         return redirect()->back()->with('success', 'تم إضافة البيان الجمركي بنجاح!');
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    //  POST /declaration/store-bulk
+    // ──────────────────────────────────────────────────────────────────────────
+
+    public function storeBulk(StoreBulkCustomDeclarationRequest $request): RedirectResponse
+    {
+        ['created' => $created, 'skipped' => $skipped] =
+            $this->service->createDeclarationsBulk($request, auth()->id());
+
+        $redirect = redirect()->back();
+
+        if (count($created) > 0) {
+            $redirect = $redirect->with('success', 'تم إضافة ' . count($created) . ' بيان جمركي بنجاح!');
+        }
+        if (count($skipped) > 0) {
+            $redirect = $redirect->with('bulk_skipped', $skipped);
+        }
+
+        return $redirect;
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -108,6 +134,7 @@ class CustomDeclarationController extends Controller
         $filters = [
             'statuses'     => $request->input('statuses', []),
             'types'        => $request->input('types', []),
+            'years'        => $request->input('years', []),
             'created_from' => $request->input('created_from'),
             'created_to'   => $request->input('created_to'),
             'updated_from' => $request->input('updated_from'),
@@ -122,7 +149,10 @@ class CustomDeclarationController extends Controller
                 direction:   $request->query('direction', 'desc'),
             );
 
-        return view('restore', compact('declarations', 'search', 'filters'));
+        $availableYears = $this->service->getAvailableYears(trashed: true);
+        $searchStats    = $this->service->getSearchStats($request->input('search'), $filters, $declarations->total(), trashed: true);
+
+        return view('restore', compact('declarations', 'search', 'filters', 'availableYears', 'searchStats'));
     }
 
     // ──────────────────────────────────────────────────────────────────────────

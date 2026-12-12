@@ -95,7 +95,7 @@
                                     <div class="d-flex gap-2 justify-content-center">
                                         <a href="{{ route('declaration.showHistory', $declaration->id) }}"
                                             class="btn btn-warning text-white" title="عرض حركات البيان">
-                                            <i class="bi bi-clock"></i>
+                                            <i class="bi bi-clock-history"></i>
                                         </a>
 
                                         <button type="button" class="btn btn-primary text-white edit-statement-btn"
