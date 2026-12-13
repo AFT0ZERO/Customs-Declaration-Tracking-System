@@ -35,6 +35,9 @@
                             <a href="{{ route('users.index') }}" class="btn btn-dark w-100 text-end py-2 {{ request()->routeIs('users.*') ? 'active' : '' }}">
                                 <i class="fas fa-users"></i> المستخدمون
                             </a>
+                            <a href="{{ route('reports.index') }}" class="btn btn-dark w-100 text-end py-2 {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+                                <i class="fas fa-file-alt"></i> التقارير
+                            </a>
                         @endif
                     @endauth
                     <a href="{{route("declaration.showRestore")}}" class="btn btn-dark w-100 text-end py-2 {{ request()->routeIs('declaration.showRestore') ? 'active' : '' }}">

@@ -40,7 +40,7 @@ class CustomDeclarationController extends Controller
         $declarations = $this->service->getPaginatedDeclarations(
             searchInput: $request->query('search'),
             filters:     $filters + ['today_only' => $todayOnly],
-            sort:        $request->query('sort', 'updated_at'),
+            sort:        $request->query('sort', 'created_at'),
             direction:   $request->query('direction', 'desc'),
         );
 
