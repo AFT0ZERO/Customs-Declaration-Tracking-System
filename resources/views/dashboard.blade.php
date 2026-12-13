@@ -48,6 +48,12 @@
 
                 </div>
             @endif
+            @if($todayOnly)
+                <div class="alert alert-info py-2">
+                    <i class="bi bi-calendar-day"></i>
+                    يتم عرض البيانات المضافة أو المعدلة اليوم فقط ({{ now()->format('d/m/Y') }}) — استخدم البحث أو الفلاتر لعرض جميع البيانات
+                </div>
+            @endif
             <!-- Data Table -->
             <div class="table-responsive">
                 <table class="table table-bordered table-striped">
@@ -67,14 +73,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if($declarations->items() == [])
-                            <div class="alert alert-danger alert-dismissible fade show" id="alert-show">
-                                لا يوجد بيانات مطابقة
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                        @endif
-
-                        @foreach($declarations as $declaration)
+                        @forelse($declarations as $declaration)
                             <tr>
                                 <td>
                                     <input type="checkbox" class="form-check-input row-checkbox" value="{{ $declaration->id }}">
@@ -100,7 +99,20 @@
                                         </button>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                    @if($todayOnly)
+                                        <div class="fw-bold">لا توجد بيانات مضافة أو معدلة اليوم</div>
+                                        <small>استخدم البحث أو الفلاتر لعرض البيانات السابقة</small>
+                                    @else
+                                        <div class="fw-bold">لا يوجد بيانات مطابقة</div>
+                                        <small>جرّب تعديل البحث أو الفلاتر</small>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
