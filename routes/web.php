@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomDeclarationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 
@@ -35,6 +36,7 @@ Route::get('/analytics', [CustomDeclarationController::class, 'showAnalytics'])
 // admin only
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::resource('users', UserController::class)->except(['show']);
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::delete('/declaration/force-delete/{id}', [CustomDeclarationController::class, 'forceDelete'])
     ->name('declaration.forceDelete');
     Route::post('/declaration/mass-force-delete', [CustomDeclarationController::class, 'massForceDelete'])

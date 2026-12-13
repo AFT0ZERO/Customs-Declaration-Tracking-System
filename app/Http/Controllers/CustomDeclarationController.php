@@ -32,9 +32,14 @@ class CustomDeclarationController extends Controller
             'updated_to'   => $request->input('updated_to'),
         ];
 
+        // With no search and no filters, show only what was added or modified today
+        $hasSearch   = trim((string) $request->query('search', '')) !== '';
+        $hasFilters  = collect($filters)->contains(fn ($value) => ! empty($value));
+        $todayOnly   = ! $hasSearch && ! $hasFilters;
+
         $declarations = $this->service->getPaginatedDeclarations(
             searchInput: $request->query('search'),
-            filters:     $filters,
+            filters:     $filters + ['today_only' => $todayOnly],
             sort:        $request->query('sort', 'created_at'),
             direction:   $request->query('direction', 'desc'),
         );
@@ -42,7 +47,7 @@ class CustomDeclarationController extends Controller
         $availableYears = $this->service->getAvailableYears();
         $searchStats    = $this->service->getSearchStats($request->query('search'), $filters, $declarations->total());
 
-        return view('dashboard', compact('declarations', 'filters', 'availableYears', 'searchStats'));
+        return view('dashboard', compact('declarations', 'filters', 'availableYears', 'searchStats', 'todayOnly'));
     }
 
     // ──────────────────────────────────────────────────────────────────────────

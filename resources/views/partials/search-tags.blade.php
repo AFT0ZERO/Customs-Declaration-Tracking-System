@@ -3,22 +3,23 @@
     <div class="d-flex gap-2 w-100 flex-column flex-sm-row">
         <div class="d-flex flex-wrap align-items-center gap-2 p-1 border rounded bg-white w-100" id="tagInputContainer">
             <!-- tags will be injected here via JS -->
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#56605a" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" class="flex-shrink-0 mx-1"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             <input type="text" id="tagInput" class="border-0 flex-grow-1 p-1" style="outline: none; min-width: 150px;"
-                placeholder="بحث عن بيانات... (افصل بمسافة)">
+                aria-label="بحث برقم البيان" placeholder="ابحث برقم البيان... (افصل بمسافة أو الصق قائمة)">
         </div>
 
         <input type="hidden" name="search" id="hiddenSearchInput" value="{{ $searchValue ?? request('search') }}">
         <input type="hidden" name="sort" value="{{ request('sort', 'created_at') }}">
         <input type="hidden" name="direction" value="{{ request('direction', 'desc') }}">
 
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-warning py-2 px-4 shadow-sm" title="بحث">
-                <i class="bi bi-search"></i>
+        <div class="d-flex gap-2 flex-shrink-0">
+            <button type="submit" class="btn btn-success" title="بحث">
+                <i class="bi bi-search"></i> بحث
             </button>
-            <button type="button" class="btn btn-danger py-2 px-3 shadow-sm" id="clearTagsBtn" title="مسح الكل">
+            <button type="button" class="btn btn-danger btn-icon" id="clearTagsBtn" title="مسح الكل" aria-label="مسح الكل">
                 <i class="bi bi-trash"></i>
             </button>
-            <button type="button" class="btn btn-secondary py-2 px-3 shadow-sm" data-bs-toggle="collapse"
+            <button type="button" class="btn btn-secondary btn-icon" aria-label="فلترة متقدمة" data-bs-toggle="collapse"
                 data-bs-target="#advancedFilters"
                 aria-expanded="{{ !empty($filters) && (count(array_filter($filters)) > 0) ? 'true' : 'false' }}"
                 aria-controls="advancedFilters" title="فلترة متقدمة">

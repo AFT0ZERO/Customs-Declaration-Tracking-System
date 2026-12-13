@@ -3,25 +3,38 @@
 @section('title', 'الصفحة الرئيسية')
 
 @section('content')
+    @php
+        // Status → badge tone (design system StatusBadge)
+        $statusTone = function ($status) {
+            $status = (string) $status;
+            if (str_contains($status, 'التاجر')) return 'status-done';
+            if (str_contains($status, 'الارشيف')) return '';
+            if (str_contains($status, 'غذاء') || str_contains($status, 'الفحص')) return 'status-waiting';
+            return 'status-progress';
+        };
+    @endphp
     <div class="main-content">
-        <div class="container mt-5">
+        <div class="container">
             <!-- Header Section -->
-            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center mb-4">
+            <header class="page-header">
                 <div>
-                    <h2 class="text-center text-sm-start mb-4">اسم المستخدم :{{Auth::user()->name}} <br> حركة البيانات
-                        الجمركية </h2>
-                    <div class="d-flex flex-wrap gap-2 mb-3 mt-3 mt-sm-0">
-                        <button class="btn btn-success" data-bs-toggle="modal"
-                            data-bs-target="#addDeclarationModal">
-                            <i class="bi bi-plus-lg"></i> إضافة بيانات
-                        </button>
-                        <button class="btn btn-warning text-dark" id="massEditBtn" data-bs-toggle="modal"
-                            data-bs-target="#massEditModal" style="display: none;">
-                            <i class="bi bi-pencil-square"></i> تعديل المحدد
-                        </button>
-                    </div>
-                    @include('partials.search-tags', ['action' => route('dashboard'), 'searchValue' => request('search')])
+                    <h1>حركة البيانات الجمركية</h1>
+                    <p class="page-subtitle">مرحباً، {{ Auth::user()->name }} · متابعة حالة البيانات الجمركية وتحديثها</p>
                 </div>
+                <div class="page-actions">
+                    <button class="btn btn-warning" id="massEditBtn" data-bs-toggle="modal"
+                        data-bs-target="#massEditModal" style="display: none;">
+                        <i class="bi bi-pencil-square"></i> تعديل المحدد
+                    </button>
+                    <button class="btn btn-success" data-bs-toggle="modal"
+                        data-bs-target="#addDeclarationModal">
+                        <i class="bi bi-plus-lg"></i> إضافة بيانات
+                    </button>
+                </div>
+            </header>
+
+            <div class="mb-4">
+                @include('partials.search-tags', ['action' => route('dashboard'), 'searchValue' => request('search')])
             </div>
 
             @if(session('success'))
@@ -48,10 +61,25 @@
 
                 </div>
             @endif
+            @if($todayOnly)
+                <div class="alert alert-info">
+                    <i class="bi bi-calendar-day"></i>
+                    <span>يتم عرض البيانات المضافة أو المعدلة اليوم فقط (<bdi class="num">{{ now()->format('d/m/Y') }}</bdi>) — استخدم البحث أو الفلاتر لعرض جميع البيانات</span>
+                </div>
+            @endif
             <!-- Data Table -->
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>البيانات الجمركية</h2>
+                    <span class="panel-meta">
+                        @if(method_exists($declarations, 'total'))
+                            عدد النتائج: <strong class="num">{{ $declarations->total() }}</strong>
+                        @endif
+                    </span>
+                </div>
             <div class="table-responsive">
-                <table class="table table-bordered table-striped">
-                    <thead class="table-success">
+                <table class="table table-hover">
+                    <thead>
                         <tr>
                             <th>
                                 <input type="checkbox" id="selectAll" class="form-check-input">
@@ -67,31 +95,24 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if($declarations->items() == [])
-                            <div class="alert alert-danger alert-dismissible fade show" id="alert-show">
-                                لا يوجد بيانات مطابقة
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                        @endif
-
-                        @foreach($declarations as $declaration)
+                        @forelse($declarations as $declaration)
                             <tr>
                                 <td>
                                     <input type="checkbox" class="form-check-input row-checkbox" value="{{ $declaration->id }}">
                                 </td>
-                                <td>{{$loop->iteration}}</td>
-                                <td>{{ $declaration->declaration_number }}</td>
-                                <td>{{ $declaration->declaration_type }}</td>
-                                <td>{{ $declaration->year }}</td>
-                                <td>{{ $declaration->status }}</td>
-                                <td>{{ $declaration->created_at->format('d/m/Y')}}</td>
-                                <td>{{ $declaration->updated_at->format('d/m/Y')}}</td>
-                                 <td>
+                                <td class="text-muted num">{{$loop->iteration}}</td>
+                                <td class="fw-semibold"><bdi class="num">{{ $declaration->declaration_number }}</bdi></td>
+                                <td><bdi class="num">{{ $declaration->declaration_type }}</bdi></td>
+                                <td class="num">{{ $declaration->year }}</td>
+                                <td><span class="status-badge {{ $statusTone($declaration->status) }}">{{ $declaration->status }}</span></td>
+                                <td class="num text-muted">{{ $declaration->created_at->format('d/m/Y')}}</td>
+                                <td class="num text-muted">{{ $declaration->updated_at->format('d/m/Y')}}</td>
+                                 <td class="text-nowrap">
                                         <a href="{{ route('declaration.showHistory', $declaration->id) }}"
-                                            class="btn btn-warning text-white" title="عرض حركات البيان">
+                                            class="btn btn-secondary" title="عرض حركات البيان" aria-label="عرض حركات البيان">
                                             <i class="bi bi-clock-history"></i>
                                         </a>
-                                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#editStatusModal"
+                                        <button class="btn btn-success" aria-label="تعديل على البيان" data-bs-toggle="modal" data-bs-target="#editStatusModal"
                                             data-id="{{ $declaration->id }}" data-status="{{ $declaration->status }}"
                                             data-number="{{ $declaration->declaration_number }}"
                                             data-type="{{ $declaration->declaration_type }}" data-year="{{ $declaration->year }}"
@@ -100,10 +121,24 @@
                                         </button>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="9" class="empty-state">
+                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8"/><path d="M3 13v6h18v-6h-5l-1.5 2h-5L8 13z"/></svg>
+                                    @if($todayOnly)
+                                        <div class="empty-state-title">لا توجد بيانات مضافة أو معدلة اليوم</div>
+                                        <small>استخدم البحث أو الفلاتر لعرض البيانات السابقة</small>
+                                    @else
+                                        <div class="empty-state-title">لا يوجد بيانات مطابقة</div>
+                                        <small>جرّب تعديل البحث أو الفلاتر</small>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
+            </section>
 
             <!-- Pagination -->
             <div class="d-flex justify-content-center mt-4">
@@ -483,7 +518,7 @@
             function updateMassEditButtonVisibility() {
                 const checkedCount = document.querySelectorAll('.row-checkbox:checked').length;
                 if (checkedCount > 0) {
-                    massEditBtn.style.display = 'inline-block';
+                    massEditBtn.style.display = 'inline-flex';
                 } else {
                     massEditBtn.style.display = 'none';
                 }

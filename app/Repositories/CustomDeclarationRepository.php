@@ -72,6 +72,13 @@ class CustomDeclarationRepository
         if (! empty($filters['updated_to'])) {
             $query->whereDate('updated_at', '<=', $filters['updated_to']);
         }
+        if (! empty($filters['today_only'])) {
+            $startOfToday = now()->startOfDay();
+            $query->where(function (Builder $q) use ($startOfToday) {
+                $q->where('created_at', '>=', $startOfToday)
+                  ->orWhere('updated_at', '>=', $startOfToday);
+            });
+        }
     }
 
     /**
