@@ -1,49 +1,30 @@
-            body {
-                font-family: 'Figtree', sans-serif;
-                background-color: #f4f7f6;
-            }
-
-            .min-h-screen {
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                height: 100vh;
-            }
-
-            .form-container {
-                width: 100%;
-                max-width: 400px;
-                padding: 2rem;
-                background-color: white;
-                border-radius: 8px;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            }
-
-            .btn-custom {
-                background-color: #1E9265;
-                color: white;
-                border-radius: 25px;
-                font-size: 16px;
-                transition: background-color 0.3s ease;
-                width: 100%;
-            }
-
-            .btn-custom:hover {
-                background-color: #155e3b;
-                  color: white; 
-            }
-
-            .form-control {
-                border-radius: 25px;
-                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            }
-
-            .form-label {
-                color: #1E9265;
-            }
-
-            .alert {
-                border-radius: 25px;
-                background-color: #D4EDDA;
-                color: #155724;
-            }
+/* Login — uses the tokens defined in master.css */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-6) var(--space-4);
+    background:
+        linear-gradient(var(--sidebar), var(--sidebar)) top / 100% 38vh no-repeat,
+        var(--surface);
+}
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+.auth-brand { display: flex; align-items: center; gap: var(--space-3); }
+.auth-brand .sidebar-logo { border: 1px solid var(--line); }
+.auth-brand-name { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 28px; color: var(--ink); }
+.auth-brand-sub { font-size: 13px; color: var(--ink-muted); }
+.auth-title { margin: 0; font-size: 22px; line-height: 30px; }
+.auth-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-muted); }
+.auth-card form { display: flex; flex-direction: column; gap: var(--space-5); }
+.auth-card .btn { width: 100%; min-height: 50px; font-size: 15px; }

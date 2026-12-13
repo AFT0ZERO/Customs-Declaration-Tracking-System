@@ -1,27 +1,38 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="rtl">
+<html lang="ar" dir="rtl">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#0b3a33">
 
-        <title> Customs Tracker</title>
-        <link rel="icon" type="image/png" href="{{ asset('al-aqsa-mosque.png') }}">
+        <title>تسجيل الدخول · شركة الأقصى</title>
+        @include('partials.favicon')
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
-         <link rel="stylesheet" href="{{ asset('style/login.css') }}">
-       
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="{{ asset('style/master.css') }}?v={{ filemtime(public_path('style/master.css')) }}">
+        <link rel="stylesheet" href="{{ asset('style/login.css') }}?v={{ filemtime(public_path('style/login.css')) }}">
     </head>
-    <body class="font-sans text-gray-900 antialiased">
-        <div class="min-h-screen">
-            <div class="form-container">
+    <body>
+        <main class="auth-page">
+            <div class="auth-card">
+                <div class="auth-brand">
+                    <span class="sidebar-logo">
+                        <img src="{{ asset('images/logo-emblem.png') }}" alt="شعار شركة الأقصى">
+                    </span>
+                    <span class="sidebar-brand-text">
+                        <span class="auth-brand-name">شركة الأقصى</span>
+                        <span class="auth-brand-sub">لنقل وتخليص البضائع ذ.م.م</span>
+                    </span>
+                </div>
                 {{ $slot }}
             </div>
-        </div>
-        
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+        </main>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     </body>
 </html>
