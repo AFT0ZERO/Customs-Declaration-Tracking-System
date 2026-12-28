@@ -61,6 +61,11 @@
                         </a>
                     @endif
                 @endauth
+                <a href="{{ route('stamper.index') }}" class="nav-item-link {{ request()->routeIs('stamper.*') ? 'active' : '' }}"
+                    @if(request()->routeIs('stamper.*')) aria-current="page" @endif>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 13.5c0-2-1.5-3-1.5-5.5a4 4 0 018 0c0 2.5-1.5 3.5-1.5 5.5"/><path d="M4 18v-2.5a2 2 0 012-2h12a2 2 0 012 2V18z"/><path d="M4 21.5h16"/></svg>
+                    ختم الفواتير
+                </a>
                 <a href="{{ route('declaration.showRestore') }}" class="nav-item-link {{ request()->routeIs('declaration.showRestore') ? 'active' : '' }}"
                     @if(request()->routeIs('declaration.showRestore')) aria-current="page" @endif>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9"/><path d="M10 13h4"/></svg>
