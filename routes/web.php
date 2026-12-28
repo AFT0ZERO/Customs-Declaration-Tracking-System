@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CustomDeclarationController;
+use App\Http\Controllers\InvoiceStamperController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,15 @@ Route::post('/declaration/mass-restore', [CustomDeclarationController::class, 'm
 Route::get('/analytics', [CustomDeclarationController::class, 'showAnalytics'])
     ->middleware(['auth', 'verified'])
     ->name('analytics');
+
+// invoice stamper: any logged-in user
+Route::middleware(['auth', 'verified'])->prefix('stamper')->name('stamper.')->group(function () {
+    Route::get('/', [InvoiceStamperController::class, 'index'])->name('index');
+    Route::post('/', [InvoiceStamperController::class, 'store'])->name('store');
+    Route::get('/{job}', [InvoiceStamperController::class, 'review'])->name('review');
+    Route::post('/{job}/invoices', [InvoiceStamperController::class, 'upload'])->name('upload');
+    Route::post('/{job}/download', [InvoiceStamperController::class, 'download'])->name('download');
+});
 
 // admin only
 Route::middleware(['auth', 'verified', 'admin'])->group(function () {
